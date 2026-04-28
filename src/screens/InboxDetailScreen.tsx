@@ -1,6 +1,9 @@
 import { RouteProp } from '@react-navigation/native';
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import DateTimePicker, {
+  DateTimePickerEvent,
+} from '@react-native-community/datetimepicker';
 import { inboxActions } from '../data/inboxActions';
 import { InboxStackParamList } from '../navigation/RootTabs';
 
@@ -60,7 +63,23 @@ function formatDueDate(dueDate?: string) {
 
 export function InboxDetailScreen({ route }: InboxDetailScreenProps) {
   const action = inboxActions.find(item => item.id === route.params.actionId);
-  const dueState = getDueState(action?.dueDate);
+  const [title, setTitle] = useState(action?.title ?? '');
+  const [localDueDate, setLocalDueDate] = useState<string | undefined>(action?.dueDate);
+  const [isPickerVisible, setIsPickerVisible] = useState(false);
+  const dueState = getDueState(localDueDate);
+  const closePicker = () => setIsPickerVisible(false);
+  const pickerValue = useMemo(() => {
+    if (!localDueDate) {
+      return new Date();
+    }
+
+    const parsedDate = new Date(localDueDate);
+    if (Number.isNaN(parsedDate.getTime())) {
+      return new Date();
+    }
+
+    return parsedDate;
+  }, [localDueDate]);
 
   if (!action) {
     return (
@@ -71,30 +90,69 @@ export function InboxDetailScreen({ route }: InboxDetailScreenProps) {
   }
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.titleRow}>
-        <View
-          style={[
-            styles.dueIndicator,
-            dueState === 'far' ? styles.dueIndicatorFar : undefined,
-            dueState === 'soon' ? styles.dueIndicatorSoon : undefined,
-            dueState === 'overdue' ? styles.dueIndicatorOverdue : undefined,
-          ]}
-        />
-        <Text style={styles.title}>{action.title}</Text>
-      </View>
+    <Pressable style={styles.screen} onPress={closePicker}>
+      <Pressable style={styles.block} onPress={closePicker}>
+        <View style={styles.titleRow}>
+          <View
+            style={[
+              styles.dueIndicator,
+              dueState === 'far' ? styles.dueIndicatorFar : undefined,
+              dueState === 'soon' ? styles.dueIndicatorSoon : undefined,
+              dueState === 'overdue' ? styles.dueIndicatorOverdue : undefined,
+            ]}
+          />
+          <TextInput
+            value={title}
+            onChangeText={setTitle}
+            placeholder="Titre de l action"
+            placeholderTextColor="#8b96a8"
+            multiline
+            style={styles.titleInput}
+          />
+        </View>
+      </Pressable>
 
-      <View style={styles.block}>
+      <Pressable style={styles.block} onPress={closePicker}>
         <Text style={styles.label}>Projet</Text>
         <Text style={styles.value}>{action.project ?? 'Aucun projet'}</Text>
-      </View>
+      </Pressable>
 
-      <View style={styles.block}>
+      <Pressable
+        style={styles.block}
+        onPress={event => {
+          event.stopPropagation();
+          setIsPickerVisible(previous => !previous);
+        }}>
         <Text style={styles.label}>Date d échéance</Text>
-        <Text style={[styles.value, styles.dueValue]}>{formatDueDate(action.dueDate)}</Text>
-      </View>
+        <Text style={[styles.value, styles.dueValue, styles.dueDatePressable]}>
+          {formatDueDate(localDueDate)}
+        </Text>
+        {isPickerVisible ? (
+          <View style={styles.inlinePickerContainer}>
+            <DateTimePicker
+              mode="date"
+              display={Platform.OS === 'ios' ? 'inline' : 'default'}
+              value={pickerValue}
+              onChange={(event: DateTimePickerEvent, selectedDate?: Date) => {
+                if (event.type === 'dismissed') {
+                  setIsPickerVisible(false);
+                  return;
+                }
 
-      <View style={styles.block}>
+                if (selectedDate) {
+                  const nextDate = new Date(selectedDate);
+                  nextDate.setHours(23, 59, 0, 0);
+                  setLocalDueDate(nextDate.toISOString());
+                }
+
+                setIsPickerVisible(false);
+              }}
+            />
+          </View>
+        ) : null}
+      </Pressable>
+
+      <Pressable style={styles.block} onPress={closePicker}>
         <Text style={styles.label}>Tags</Text>
         <View style={styles.tagsRow}>
           {action.tags.length === 0 ? (
@@ -107,8 +165,8 @@ export function InboxDetailScreen({ route }: InboxDetailScreenProps) {
             ))
           )}
         </View>
-      </View>
-    </View>
+      </Pressable>
+    </Pressable>
   );
 }
 
@@ -119,17 +177,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 16,
   },
-  title: {
-    fontSize: 26,
+  titleInput: {
+    fontSize: 24,
     fontWeight: '700',
     color: '#1a1d21',
     flex: 1,
+    paddingVertical: 0,
+    minHeight: 36,
   },
   titleRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 10,
-    marginBottom: 20,
   },
   block: {
     backgroundColor: '#ffffff',
@@ -168,6 +227,12 @@ const styles = StyleSheet.create({
   },
   dueValue: {
     color: '#1f5eff',
+  },
+  dueDatePressable: {
+    alignSelf: 'flex-start',
+  },
+  inlinePickerContainer: {
+    marginTop: 8,
   },
   tagsRow: {
     flexDirection: 'row',

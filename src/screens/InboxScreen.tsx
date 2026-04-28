@@ -163,7 +163,6 @@ export function InboxScreen() {
 
   return (
     <View style={styles.screen}>
-      <Text style={styles.title}>Boîte de réception</Text>
       <Text style={styles.subtitle}>
         {pendingCount} à faire · {doneCount} terminées
       </Text>
@@ -184,13 +183,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 16,
   },
-  title: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: '#1a1d21',
-  },
   subtitle: {
-    marginTop: 4,
     marginBottom: 16,
     fontSize: 14,
     color: '#5f6b7a',
