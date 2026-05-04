@@ -1,11 +1,9 @@
 import { RouteProp } from '@react-navigation/native';
 import React, { useMemo, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import DateTimePicker, {
-  DateTimePickerEvent,
-} from '@react-native-community/datetimepicker';
-import { inboxActions } from '../data/inboxActions';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { InboxStackParamList } from '../navigation/RootTabs';
+import { useActions } from '../data/ActionsContext';
 
 type InboxDetailScreenRouteProp = RouteProp<InboxStackParamList, 'InboxDetail'>;
 
@@ -16,157 +14,151 @@ type InboxDetailScreenProps = {
 type DueState = 'none' | 'far' | 'soon' | 'overdue';
 
 function getDueState(dueDate?: string): DueState {
-  if (!dueDate) {
-    return 'none';
-  }
-
+  if (!dueDate) return 'none';
   const parsedDate = new Date(dueDate);
-  if (Number.isNaN(parsedDate.getTime())) {
-    return 'none';
-  }
-
+  if (Number.isNaN(parsedDate.getTime())) return 'none';
   const diffMs = parsedDate.getTime() - Date.now();
-  const threeHoursMs = 3 * 60 * 60 * 1000;
-  const twentyFourHoursMs = 24 * 60 * 60 * 1000;
-
-  if (diffMs < 0) {
-    return 'overdue';
-  }
-
-  if (diffMs <= threeHoursMs) {
-    return 'soon';
-  }
-
-  if (diffMs <= twentyFourHoursMs) {
-    return 'far';
-  }
-
+  if (diffMs < 0) return 'overdue';
+  if (diffMs <= 3 * 60 * 60 * 1000) return 'soon';
   return 'far';
 }
 
 function formatDueDate(dueDate?: string) {
-  if (!dueDate) {
-    return 'Aucune date d échéance';
-  }
-
+  if (!dueDate) return 'Aucune date';
   const parsedDate = new Date(dueDate);
-  if (Number.isNaN(parsedDate.getTime())) {
-    return dueDate;
-  }
-
+  if (Number.isNaN(parsedDate.getTime())) return dueDate;
   return new Intl.DateTimeFormat('fr-FR', {
     day: '2-digit',
-    month: 'short',
+    month: 'long',
     year: 'numeric',
   }).format(parsedDate);
 }
 
+const DUE_STATE_COLORS: Record<DueState, string> = {
+  none: '#b0bac9',
+  far: '#1d9a55',
+  soon: '#f18f01',
+  overdue: '#d92d20',
+};
+
 export function InboxDetailScreen({ route }: InboxDetailScreenProps) {
-  const action = inboxActions.find(item => item.id === route.params.actionId);
+  const { actions, updateAction } = useActions();
+  const action = actions.find(item => item.id === route.params.actionId);
+
   const [title, setTitle] = useState(action?.title ?? '');
   const [localDueDate, setLocalDueDate] = useState<string | undefined>(action?.dueDate);
   const [isPickerVisible, setIsPickerVisible] = useState(false);
+
   const dueState = getDueState(localDueDate);
-  const closePicker = () => setIsPickerVisible(false);
+  const dueColor = DUE_STATE_COLORS[dueState];
+
   const pickerValue = useMemo(() => {
-    if (!localDueDate) {
-      return new Date();
-    }
-
-    const parsedDate = new Date(localDueDate);
-    if (Number.isNaN(parsedDate.getTime())) {
-      return new Date();
-    }
-
-    return parsedDate;
+    if (!localDueDate) return new Date();
+    const parsed = new Date(localDueDate);
+    return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
   }, [localDueDate]);
+
+  const saveTitle = () => {
+    if (!action) return;
+    const trimmed = title.trim();
+    if (trimmed && trimmed !== action.title) {
+      updateAction(action.id, { title: trimmed });
+    }
+  };
+
+  const saveDueDate = (date?: string) => {
+    if (!action) return;
+    updateAction(action.id, { dueDate: date });
+  };
+
+  const closePicker = () => setIsPickerVisible(false);
 
   if (!action) {
     return (
       <View style={styles.screen}>
-        <Text style={styles.title}>Action introuvable</Text>
+        <Text style={styles.notFound}>Action introuvable</Text>
       </View>
     );
   }
 
   return (
-    <Pressable style={styles.screen} onPress={closePicker}>
-      <Pressable style={styles.block} onPress={closePicker}>
-        <View style={styles.titleRow}>
-          <View
-            style={[
-              styles.dueIndicator,
-              dueState === 'far' ? styles.dueIndicatorFar : undefined,
-              dueState === 'soon' ? styles.dueIndicatorSoon : undefined,
-              dueState === 'overdue' ? styles.dueIndicatorOverdue : undefined,
-            ]}
-          />
-          <TextInput
-            value={title}
-            onChangeText={setTitle}
-            placeholder="Titre de l action"
-            placeholderTextColor="#8b96a8"
-            multiline
-            style={styles.titleInput}
-          />
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      onScrollBeginDrag={closePicker}>
+
+      {/* Title */}
+      <View style={styles.titleSection}>
+        <View style={[styles.dueBar, { backgroundColor: dueColor }]} />
+        <TextInput
+          value={title}
+          onChangeText={setTitle}
+          onBlur={saveTitle}
+          placeholder="Titre de l'action"
+          placeholderTextColor="#8b96a8"
+          multiline
+          style={styles.titleInput}
+        />
+      </View>
+
+      {/* Fields */}
+      <View style={styles.section}>
+        <View style={styles.fieldRow}>
+          <Text style={styles.fieldLabel}>Projet</Text>
+          <Text style={styles.fieldValue}>{action.project ?? '—'}</Text>
         </View>
-      </Pressable>
 
-      <Pressable style={styles.block} onPress={closePicker}>
-        <Text style={styles.label}>Projet</Text>
-        <Text style={styles.value}>{action.project ?? 'Aucun projet'}</Text>
-      </Pressable>
+        <View style={styles.fieldDivider} />
 
-      <Pressable
-        style={styles.block}
-        onPress={event => {
-          event.stopPropagation();
-          setIsPickerVisible(previous => !previous);
-        }}>
-        <Text style={styles.label}>Date d échéance</Text>
-        <Text style={[styles.value, styles.dueValue, styles.dueDatePressable]}>
-          {formatDueDate(localDueDate)}
-        </Text>
-        {isPickerVisible ? (
-          <View style={styles.inlinePickerContainer}>
-            <DateTimePicker
-              mode="date"
-              display={Platform.OS === 'ios' ? 'inline' : 'default'}
-              value={pickerValue}
-              onChange={(event: DateTimePickerEvent, selectedDate?: Date) => {
-                if (event.type === 'dismissed') {
-                  setIsPickerVisible(false);
-                  return;
-                }
+        <Pressable
+          style={styles.fieldRow}
+          onPress={() => setIsPickerVisible(prev => !prev)}>
+          <Text style={styles.fieldLabel}>Échéance</Text>
+          <Text style={[styles.fieldValue, localDueDate && { color: dueColor }]}>
+            {formatDueDate(localDueDate)}
+          </Text>
+        </Pressable>
 
-                if (selectedDate) {
-                  const nextDate = new Date(selectedDate);
-                  nextDate.setHours(23, 59, 0, 0);
-                  setLocalDueDate(nextDate.toISOString());
-                }
+        {isPickerVisible && (
+          <DateTimePicker
+            mode="date"
+            display={Platform.OS === 'ios' ? 'inline' : 'default'}
+            value={pickerValue}
+            onChange={(event: DateTimePickerEvent, selectedDate?: Date) => {
+              if (event.type === 'dismissed') {
+                closePicker();
+                return;
+              }
+              if (selectedDate) {
+                const next = new Date(selectedDate);
+                next.setHours(23, 59, 0, 0);
+                const iso = next.toISOString();
+                setLocalDueDate(iso);
+                saveDueDate(iso);
+              }
+              closePicker();
+            }}
+          />
+        )}
 
-                setIsPickerVisible(false);
-              }}
-            />
-          </View>
-        ) : null}
-      </Pressable>
-
-      <Pressable style={styles.block} onPress={closePicker}>
-        <Text style={styles.label}>Tags</Text>
-        <View style={styles.tagsRow}>
-          {action.tags.length === 0 ? (
-            <Text style={styles.value}>Aucun tag</Text>
-          ) : (
-            action.tags.map(tag => (
-              <View key={tag} style={styles.tagPill}>
-                <Text style={styles.tagText}>#{tag}</Text>
+        {action.tags.length > 0 && (
+          <>
+            <View style={styles.fieldDivider} />
+            <View style={[styles.fieldRow, styles.fieldRowTags]}>
+              <Text style={styles.fieldLabel}>Tags</Text>
+              <View style={styles.tagsRow}>
+                {action.tags.map(tag => (
+                  <View key={tag} style={styles.tagPill}>
+                    <Text style={styles.tagText}>#{tag}</Text>
+                  </View>
+                ))}
               </View>
-            ))
-          )}
-        </View>
-      </Pressable>
-    </Pressable>
+            </View>
+          </>
+        )}
+      </View>
+    </ScrollView>
   );
 }
 
@@ -174,76 +166,90 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: '#f4f6f8',
-    paddingHorizontal: 16,
-    paddingTop: 16,
   },
-  titleInput: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#1a1d21',
-    flex: 1,
-    paddingVertical: 0,
-    minHeight: 36,
+  content: {
+    padding: 16,
+    gap: 12,
   },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
+  notFound: {
+    padding: 20,
+    fontSize: 16,
+    color: '#6a7789',
   },
-  block: {
+  titleSection: {
     backgroundColor: '#ffffff',
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: '#e6eaf0',
-    padding: 14,
-    marginBottom: 12,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    overflow: 'hidden',
+    paddingRight: 14,
+    paddingVertical: 14,
   },
-  label: {
-    fontSize: 12,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+  dueBar: {
+    width: 4,
+    alignSelf: 'stretch',
+    marginRight: 14,
+    borderRadius: 2,
+    marginLeft: 4,
+  },
+  titleInput: {
+    flex: 1,
+    fontSize: 22,
+    fontWeight: '700',
+    color: '#1a1d21',
+    paddingVertical: 0,
+    minHeight: 32,
+  },
+  section: {
+    backgroundColor: '#ffffff',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#e6eaf0',
+    overflow: 'hidden',
+  },
+  fieldRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 12,
+  },
+  fieldRowTags: {
+    alignItems: 'flex-start',
+  },
+  fieldDivider: {
+    height: 1,
+    backgroundColor: '#f0f3f7',
+    marginLeft: 16,
+  },
+  fieldLabel: {
+    fontSize: 14,
     color: '#6a7789',
-    marginBottom: 6,
-    fontWeight: '600',
+    fontWeight: '500',
+    flexShrink: 0,
   },
-  value: {
-    fontSize: 16,
-    color: '#1f2730',
-  },
-  dueIndicator: {
-    width: 10,
-    height: 10,
-    borderRadius: 999,
-    backgroundColor: '#9aa5b5',
-  },
-  dueIndicatorFar: {
-    backgroundColor: '#1d9a55',
-  },
-  dueIndicatorSoon: {
-    backgroundColor: '#f18f01',
-  },
-  dueIndicatorOverdue: {
-    backgroundColor: '#d92d20',
-  },
-  dueValue: {
-    color: '#1f5eff',
-  },
-  dueDatePressable: {
-    alignSelf: 'flex-start',
-  },
-  inlinePickerContainer: {
-    marginTop: 8,
+  fieldValue: {
+    fontSize: 15,
+    color: '#1a1d21',
+    fontWeight: '400',
+    textAlign: 'right',
+    flex: 1,
   },
   tagsRow: {
+    flex: 1,
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: 6,
+    justifyContent: 'flex-end',
   },
   tagPill: {
     backgroundColor: '#eef2f7',
     borderRadius: 8,
     paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingVertical: 4,
   },
   tagText: {
     color: '#4a5b71',

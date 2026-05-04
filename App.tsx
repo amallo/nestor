@@ -3,6 +3,7 @@ import React from 'react';
 import { StatusBar, useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { RootTabs } from './src/navigation/RootTabs';
+import { ActionsProvider } from './src/data/ActionsContext';
 
 function App() {
   const isDarkMode = useColorScheme() === 'dark';
@@ -10,9 +11,11 @@ function App() {
   return (
     <SafeAreaProvider>
       <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <NavigationContainer>
-        <RootTabs />
-      </NavigationContainer>
+      <ActionsProvider>
+        <NavigationContainer>
+          <RootTabs />
+        </NavigationContainer>
+      </ActionsProvider>
     </SafeAreaProvider>
   );
 }

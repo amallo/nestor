@@ -1,177 +1,158 @@
-import React, { useMemo, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   FlatList,
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   View,
   type ListRenderItemInfo,
 } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useNavigation } from '@react-navigation/native';
-import { inboxActions, type InboxAction } from '../data/inboxActions';
+import { type InboxAction } from '../data/inboxActions';
 import { InboxStackParamList } from '../navigation/RootTabs';
+import { useActions } from '../data/ActionsContext';
 
 type InboxNavigation = NativeStackNavigationProp<InboxStackParamList, 'InboxList'>;
 
-type InboxItemProps = {
+type DueState = 'none' | 'far' | 'soon' | 'overdue';
+
+function getDueState(dueDate?: string): DueState {
+  if (!dueDate) return 'none';
+  const parsedDate = new Date(dueDate);
+  if (Number.isNaN(parsedDate.getTime())) return 'none';
+  const diffMs = parsedDate.getTime() - Date.now();
+  if (diffMs < 0) return 'overdue';
+  if (diffMs <= 3 * 60 * 60 * 1000) return 'soon';
+  return 'far';
+}
+
+function formatDueDate(dueDate?: string) {
+  if (!dueDate) return null;
+  const parsedDate = new Date(dueDate);
+  if (Number.isNaN(parsedDate.getTime())) return dueDate;
+  return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short' }).format(parsedDate);
+}
+
+const DUE_COLORS: Record<DueState, string> = {
+  none: '#a2aebe',
+  far: '#1d9a55',
+  soon: '#f18f01',
+  overdue: '#d92d20',
+};
+
+type ItemProps = {
   item: InboxAction;
   isDone: boolean;
   onToggleDone: (id: string) => void;
   onOpenDetail: (id: string) => void;
 };
 
-type DueState = 'none' | 'far' | 'soon' | 'overdue';
-
-function getDueState(dueDate?: string): DueState {
-  if (!dueDate) {
-    return 'none';
-  }
-
-  const parsedDate = new Date(dueDate);
-  if (Number.isNaN(parsedDate.getTime())) {
-    return 'none';
-  }
-
-  const diffMs = parsedDate.getTime() - Date.now();
-  const threeHoursMs = 3 * 60 * 60 * 1000;
-  const twentyFourHoursMs = 24 * 60 * 60 * 1000;
-
-  if (diffMs < 0) {
-    return 'overdue';
-  }
-
-  if (diffMs <= threeHoursMs) {
-    return 'soon';
-  }
-
-  if (diffMs <= twentyFourHoursMs) {
-    return 'far';
-  }
-
-  return 'far';
-}
-
-function formatDueDate(dueDate?: string) {
-  if (!dueDate) {
-    return null;
-  }
-
-  const parsedDate = new Date(dueDate);
-  if (Number.isNaN(parsedDate.getTime())) {
-    return dueDate;
-  }
-
-  return new Intl.DateTimeFormat('fr-FR', {
-    day: '2-digit',
-    month: 'short',
-  }).format(parsedDate);
-}
-
-function getCheckboxStateStyle(dueState: DueState) {
-  if (dueState === 'far') {
-    return styles.checkboxFar;
-  }
-
-  if (dueState === 'soon') {
-    return styles.checkboxSoon;
-  }
-
-  if (dueState === 'overdue') {
-    return styles.checkboxOverdue;
-  }
-
-  return undefined;
-}
-
-function InboxItem({ item, isDone, onToggleDone, onOpenDetail }: InboxItemProps) {
-  const formattedDueDate = formatDueDate(item.dueDate);
+function InboxItem({ item, isDone, onToggleDone, onOpenDetail }: ItemProps) {
   const dueState = getDueState(item.dueDate);
-  const checkboxStateStyle = !isDone ? getCheckboxStateStyle(dueState) : undefined;
+  const accentColor = isDone ? '#1f5eff' : DUE_COLORS[dueState];
+  const formattedDueDate = formatDueDate(item.dueDate);
 
   return (
-    <Pressable onPress={() => onOpenDetail(item.id)} style={styles.itemCard}>
-      <View style={styles.itemRow}>
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: isDone }}
-          hitSlop={8}
-          onPress={event => {
-            event.stopPropagation();
-            onToggleDone(item.id);
-          }}>
-          <View
-            style={[
-              styles.checkbox,
-              checkboxStateStyle,
-              isDone ? styles.checkboxDone : undefined,
-            ]}>
-            {isDone ? <Text style={styles.checkmark}>✓</Text> : null}
-          </View>
-        </Pressable>
-        <Text style={[styles.itemTitle, isDone ? styles.itemTitleDone : undefined]}>
+    <Pressable
+      onPress={() => onOpenDetail(item.id)}
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: isDone }}
+        hitSlop={10}
+        onPress={e => {
+          e.stopPropagation();
+          onToggleDone(item.id);
+        }}>
+        <View style={[styles.circle, { borderColor: accentColor }, isDone && styles.circleDone]}>
+          {isDone && <Text style={styles.checkmark}>✓</Text>}
+        </View>
+      </Pressable>
+
+      <View style={styles.rowCenter}>
+        <Text style={[styles.rowTitle, isDone && styles.rowTitleDone]} numberOfLines={1}>
           {item.title}
         </Text>
-      </View>
-      <View style={styles.metaRow}>
-        {formattedDueDate ? (
-          <Text style={[styles.metaText, styles.metaTextDueDate]}>
-            Echéance: {formattedDueDate}
+        {item.tags.length > 0 && (
+          <Text style={styles.rowTags} numberOfLines={1}>
+            {item.tags.map(t => `#${t}`).join('  ')}
           </Text>
-        ) : null}
-        {item.tags.map(tag => (
-          <Text key={tag} style={styles.metaText}>
-            #{tag}
-          </Text>
-        ))}
+        )}
       </View>
+
+      {formattedDueDate && (
+        <Text style={[styles.dueText, { color: isDone ? '#b0bac9' : accentColor }]}>
+          {formattedDueDate}
+        </Text>
+      )}
+    </Pressable>
+  );
+}
+
+function QuickCapture({ onAdd }: { onAdd: (title: string) => void }) {
+  const [text, setText] = useState('');
+  const inputRef = useRef<TextInput>(null);
+
+  const submit = () => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    onAdd(trimmed);
+    setText('');
+  };
+
+  return (
+    <Pressable style={styles.capture} onPress={() => inputRef.current?.focus()}>
+      <Text style={styles.captureIcon}>＋</Text>
+      <TextInput
+        ref={inputRef}
+        style={styles.captureInput}
+        value={text}
+        onChangeText={setText}
+        placeholder="Nouvelle action…"
+        placeholderTextColor="#9aa5b5"
+        returnKeyType="done"
+        onSubmitEditing={submit}
+        blurOnSubmit={false}
+      />
     </Pressable>
   );
 }
 
 export function InboxScreen() {
   const navigation = useNavigation<InboxNavigation>();
-  const [doneActionIds, setDoneActionIds] = useState<string[]>([]);
+  const { actions, doneIds, toggleDone, addAction } = useActions();
 
-  const doneCount = doneActionIds.length;
-  const pendingCount = inboxActions.length - doneCount;
+  const doneCount = actions.filter(a => doneIds.has(a.id)).length;
+  const pendingCount = actions.length - doneCount;
 
-  const doneSet = useMemo(() => new Set(doneActionIds), [doneActionIds]);
+  const openDetail = (id: string) => navigation.navigate('InboxDetail', { actionId: id });
 
-  const toggleDone = (id: string) => {
-    setDoneActionIds(previousIds =>
-      previousIds.includes(id)
-        ? previousIds.filter(actionId => actionId !== id)
-        : [...previousIds, id],
-    );
-  };
-
-  const openDetail = (id: string) => {
-    navigation.navigate('InboxDetail', { actionId: id });
-  };
-
-  const renderItem = ({ item }: ListRenderItemInfo<InboxAction>) => {
-    return (
-      <InboxItem
-        item={item}
-        isDone={doneSet.has(item.id)}
-        onToggleDone={toggleDone}
-        onOpenDetail={openDetail}
-      />
-    );
-  };
+  const renderItem = ({ item }: ListRenderItemInfo<InboxAction>) => (
+    <InboxItem
+      item={item}
+      isDone={doneIds.has(item.id)}
+      onToggleDone={toggleDone}
+      onOpenDetail={openDetail}
+    />
+  );
 
   return (
     <View style={styles.screen}>
       <Text style={styles.subtitle}>
         {pendingCount} à faire · {doneCount} terminées
       </Text>
-      <FlatList
-        contentContainerStyle={styles.listContent}
-        data={inboxActions}
-        keyExtractor={item => item.id}
-        renderItem={renderItem}
-      />
+      <View style={styles.listCard}>
+        <FlatList
+          data={actions}
+          keyExtractor={item => item.id}
+          renderItem={renderItem}
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
+          bounces
+        />
+      </View>
+      <QuickCapture onAdd={addAction} />
     </View>
   );
 }
@@ -181,84 +162,99 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f4f6f8',
     paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingTop: 12,
+    paddingBottom: 12,
   },
   subtitle: {
-    marginBottom: 16,
-    fontSize: 14,
-    color: '#5f6b7a',
+    marginBottom: 10,
+    fontSize: 13,
+    color: '#6a7789',
+    fontWeight: '500',
   },
-  listContent: {
-    paddingBottom: 24,
-    gap: 10,
-  },
-  itemCard: {
+  listCard: {
+    flex: 1,
     backgroundColor: '#ffffff',
-    borderRadius: 12,
-    padding: 14,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: '#e6eaf0',
+    overflow: 'hidden',
+    marginBottom: 10,
   },
-  itemRow: {
+  separator: {
+    height: 1,
+    backgroundColor: '#f0f3f7',
+    marginLeft: 52,
+  },
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     gap: 12,
   },
-  checkbox: {
+  rowPressed: {
+    backgroundColor: '#f8fafc',
+  },
+  circle: {
     width: 22,
     height: 22,
+    borderRadius: 11,
     borderWidth: 1.5,
-    borderColor: '#a2aebe',
-    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#ffffff',
   },
-  checkboxDone: {
-    borderColor: '#1f5eff',
+  circleDone: {
     backgroundColor: '#1f5eff',
-  },
-  checkboxFar: {
-    borderColor: '#1d9a55',
-  },
-  checkboxSoon: {
-    borderColor: '#f18f01',
-  },
-  checkboxOverdue: {
-    borderColor: '#d92d20',
+    borderColor: '#1f5eff',
   },
   checkmark: {
     color: '#ffffff',
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
   },
-  itemTitle: {
-    fontSize: 16,
-    color: '#1f2730',
-    fontWeight: '600',
-    flexShrink: 1,
+  rowCenter: {
+    flex: 1,
+    gap: 3,
   },
-  itemTitleDone: {
-    color: '#7f8a9a',
+  rowTitle: {
+    fontSize: 15,
+    color: '#1a1d21',
+    fontWeight: '500',
+  },
+  rowTitleDone: {
+    color: '#9aa5b5',
     textDecorationLine: 'line-through',
   },
-  metaRow: {
-    marginTop: 8,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  metaText: {
+  rowTags: {
     fontSize: 12,
-    color: '#687588',
-    backgroundColor: '#eef2f7',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    overflow: 'hidden',
+    color: '#8a96a8',
   },
-  metaTextDueDate: {
+  dueText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  capture: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#e6eaf0',
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    gap: 10,
+  },
+  captureIcon: {
+    fontSize: 18,
     color: '#1f5eff',
-    backgroundColor: '#e9f0ff',
+    fontWeight: '300',
+    lineHeight: 20,
+  },
+  captureInput: {
+    flex: 1,
+    fontSize: 15,
+    color: '#1a1d21',
+    padding: 0,
   },
 });

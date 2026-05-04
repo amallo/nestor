@@ -36,9 +36,7 @@ function InboxStackNavigator() {
         component={InboxDetailScreen}
         options={{
           title: 'Détail de l action',
-          headerBackTitleVisible: false,
           headerBackButtonDisplayMode: 'minimal',
-          headerBackTitle: '',
         }}
       />
     </InboxStack.Navigator>
