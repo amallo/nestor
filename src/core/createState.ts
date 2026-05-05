@@ -1,9 +1,11 @@
 import type { RootState } from '../store/createStore';
 import type { Action } from './models/Action';
+import type { Project } from './models/Project';
 
 class StateBuilder {
   private state: RootState = {
     actions: { items: [], error: null },
+    projects: { items: [], error: null },
   };
 
   withAction(action: Action): this {
@@ -16,9 +18,20 @@ class StateBuilder {
     return this;
   }
 
+  withProject(project: Project): this {
+    this.state.projects.items.push(project);
+    return this;
+  }
+
+  withProjectError(message: string): this {
+    this.state.projects.error = message;
+    return this;
+  }
+
   build(): RootState {
     return {
       actions: { items: [...this.state.actions.items], error: this.state.actions.error },
+      projects: { items: [...this.state.projects.items], error: this.state.projects.error },
     };
   }
 }

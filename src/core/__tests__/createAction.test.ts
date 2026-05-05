@@ -1,6 +1,7 @@
 import { createStore } from '../../store/createStore';
 import { createAction } from '../usecases/createAction';
 import { FakeActionGateway } from '../gateways/infra/test/FakeActionGateway';
+import { FakeProjectGateway } from '../gateways/infra/test/FakeProjectGateway';
 import { FakeIdGenerator } from '../gateways/infra/test/FakeIdGenerator';
 import { FakeClockGateway } from '../gateways/infra/test/FakeClockGateway';
 import { createState } from '../createState';
@@ -12,6 +13,7 @@ describe('Create action', () => {
     idGenerator.willGenerate(Action.callAccountant().id);
     const store = createStore(createState().build(), {
       actionGateway: new FakeActionGateway(),
+      projectGateway: new FakeProjectGateway(),
       idGenerator,
       clock: new FakeClockGateway(),
     });
@@ -26,6 +28,7 @@ describe('Create action', () => {
   it('reports an error when the title is blank', async () => {
     const store = createStore(createState().build(), {
       actionGateway: new FakeActionGateway(),
+      projectGateway: new FakeProjectGateway(),
       idGenerator: new FakeIdGenerator(),
       clock: new FakeClockGateway(),
     });
