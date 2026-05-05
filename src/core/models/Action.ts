@@ -4,4 +4,5 @@ export type Action = {
   tags: string[];
   createdAt: string;
   dueDate?: string;
+  projectId?: string;
 };

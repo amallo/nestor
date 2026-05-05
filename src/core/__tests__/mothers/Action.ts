@@ -15,4 +15,8 @@ export const Action = {
     ...Action.callAccountant(),
     dueDate,
   }),
+  withProject: (projectId: string): ActionModel => ({
+    ...Action.callAccountant(),
+    projectId,
+  }),
 };
