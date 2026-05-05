@@ -11,7 +11,7 @@ export const createAction = createAsyncThunk<Action, { title: string }, { extra:
   async ({ title }, { extra }) => {
     const trimmed = title.trim();
     if (!trimmed) throw new Error('Title cannot be blank');
-    const action: Action = { id: extra.idGenerator.generate(), title: trimmed, tags: [], createdAt: extra.clock.now() };
+    const action: Action = { id: extra.idGenerator.generate(), title: trimmed, tags: [], createdAt: extra.clock.now(), status: 'draft' };
     await extra.actionGateway.save(action);
     return action;
   },

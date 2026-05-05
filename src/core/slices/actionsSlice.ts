@@ -35,7 +35,8 @@ const actionsSlice = createSlice({
       })
       .addCase(attachActionToProject.rejected, (state, { error }) => {
         state.error = error.message ?? 'Unknown error';
-      });
+      })
+;
   },
 });
 

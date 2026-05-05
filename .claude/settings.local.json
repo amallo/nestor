@@ -4,7 +4,8 @@
       "Bash(xargs cat -n)",
       "Bash(xargs ls -1)",
       "Bash(npx jest *)",
-      "Bash(xargs -I{} find {} -type f)"
+      "Bash(xargs -I{} find {} -type f)",
+      "Bash(xargs ls -lh)"
     ]
   }
 }

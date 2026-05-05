@@ -11,7 +11,7 @@ export const createProject = createAsyncThunk<Project, { title: string }, { extr
   async ({ title }, { extra }) => {
     const trimmed = title.trim();
     if (!trimmed) throw new Error('Title cannot be blank');
-    const project: Project = { id: extra.idGenerator.generate(), title: trimmed, createdAt: extra.clock.now() };
+    const project: Project = { id: extra.idGenerator.generate(), title: trimmed, createdAt: extra.clock.now(), status: 'draft' };
     await extra.projectGateway.save(project);
     return project;
   },
