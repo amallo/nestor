@@ -1,0 +1,28 @@
+import type { RootState } from '../store/createStore';
+import type { Action } from './models/Action';
+
+class StateBuilder {
+  private state: RootState = {
+    actions: { items: [], error: null },
+  };
+
+  withAction(action: Action): this {
+    this.state.actions.items.push(action);
+    return this;
+  }
+
+  withError(message: string): this {
+    this.state.actions.error = message;
+    return this;
+  }
+
+  build(): RootState {
+    return {
+      actions: { items: [...this.state.actions.items], error: this.state.actions.error },
+    };
+  }
+}
+
+export function createState(): StateBuilder {
+  return new StateBuilder();
+}
