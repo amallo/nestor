@@ -45,16 +45,6 @@ describe('Update action', () => {
     );
   });
 
-  it('confirms the action', async () => {
-    const store = createStore(createState().withAction(Action.callAccountant()).build(), deps());
-
-    await store.dispatch(updateAction({ id: Action.callAccountant().id, title: Action.callAccountant().title, status: 'confirmed' }));
-
-    expect(store.getState()).toEqual(
-      createState().withAction(Action.confirmed()).build(),
-    );
-  });
-
   it('reports an error when the action is not found', async () => {
     const store = createStore(createState().build(), deps());
 

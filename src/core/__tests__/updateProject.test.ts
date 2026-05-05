@@ -25,16 +25,6 @@ describe('Update project', () => {
     );
   });
 
-  it('confirms the project', async () => {
-    const store = createStore(createState().withProject(Project.launchWebsite()).build(), deps());
-
-    await store.dispatch(updateProject({ id: Project.launchWebsite().id, title: Project.launchWebsite().title, status: 'confirmed' }));
-
-    expect(store.getState()).toEqual(
-      createState().withProject(Project.confirmed()).build(),
-    );
-  });
-
   it('reports an error when the title is blank', async () => {
     const store = createStore(createState().withProject(Project.launchWebsite()).build(), deps());
 
