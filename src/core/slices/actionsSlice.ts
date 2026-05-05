@@ -3,6 +3,8 @@ import { type Action } from '../models/Action';
 import { createAction } from '../usecases/createAction';
 import { updateAction } from '../usecases/updateAction';
 import { attachActionToProject } from '../usecases/attachActionToProject';
+import { removeAction } from '../usecases/removeAction';
+import { removeProject } from '../usecases/removeProject';
 
 type ActionsState = { items: Action[]; error: string | null };
 const initialState: ActionsState = { items: [], error: null };
@@ -35,6 +37,19 @@ const actionsSlice = createSlice({
       })
       .addCase(attachActionToProject.rejected, (state, { error }) => {
         state.error = error.message ?? 'Unknown error';
+      })
+      .addCase(removeAction.fulfilled, (state, { payload }) => {
+        state.error = null;
+        state.items = state.items.filter(a => a.id !== payload);
+      })
+      .addCase(removeAction.rejected, (state, { error }) => {
+        state.error = error.message ?? 'Unknown error';
+      })
+      .addCase(removeProject.fulfilled, (state, { payload }) => {
+        for (const orphan of payload.orphanedActions) {
+          const index = state.items.findIndex(a => a.id === orphan.id);
+          if (index !== -1) state.items[index] = orphan;
+        }
       })
 ;
   },

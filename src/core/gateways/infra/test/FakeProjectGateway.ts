@@ -15,4 +15,8 @@ export class FakeProjectGateway implements ProjectGateway {
   async findAll(): Promise<Project[]> {
     return [...this.store];
   }
+
+  async delete(id: string): Promise<void> {
+    this.store = this.store.filter(p => p.id !== id);
+  }
 }
