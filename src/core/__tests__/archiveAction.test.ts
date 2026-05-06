@@ -1,5 +1,5 @@
 import { createStore } from '../../store/createStore';
-import { removeAction } from '../usecases/removeAction';
+import { archiveAction } from '../usecases/archiveAction';
 import { FakeActionGateway } from '../gateways/infra/test/FakeActionGateway';
 import { FakeProjectGateway } from '../gateways/infra/test/FakeProjectGateway';
 import { FakeIdGenerator } from '../gateways/infra/test/FakeIdGenerator';
@@ -14,19 +14,21 @@ const deps = () => ({
   clock: new FakeClockGateway(),
 });
 
-describe('Remove action', () => {
-  it('removes the action', async () => {
+describe('Archive action', () => {
+  it('archives the action', async () => {
     const store = createStore(createState().withAction(Action.callAccountant()).build(), deps());
 
-    await store.dispatch(removeAction({ id: Action.callAccountant().id }));
+    await store.dispatch(archiveAction({ id: Action.callAccountant().id }));
 
-    expect(store.getState()).toEqual(createState().build());
+    expect(store.getState()).toEqual(
+      createState().withAction(Action.callAccountant()).withArchivedAction(Action.callAccountant().id).build(),
+    );
   });
 
   it('reports an error when the action is not found', async () => {
     const store = createStore(createState().build(), deps());
 
-    await store.dispatch(removeAction({ id: 'unknown-id' }));
+    await store.dispatch(archiveAction({ id: 'unknown-id' }));
 
     expect(store.getState()).toEqual(createState().withError('Action not found').build());
   });

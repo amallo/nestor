@@ -3,11 +3,11 @@ import { type Action } from '../models/Action';
 import { createAction } from '../usecases/createAction';
 import { updateAction } from '../usecases/updateAction';
 import { attachActionToProject } from '../usecases/attachActionToProject';
-import { removeAction } from '../usecases/removeAction';
+import { archiveAction } from '../usecases/archiveAction';
 import { removeProject } from '../usecases/removeProject';
 
-type ActionsState = { items: Action[]; error: string | null };
-const initialState: ActionsState = { items: [], error: null };
+type ActionsState = { items: Action[]; archivedIds: Record<string, true>; error: string | null };
+const initialState: ActionsState = { items: [], archivedIds: {}, error: null };
 
 const actionsSlice = createSlice({
   name: 'actions',
@@ -38,11 +38,11 @@ const actionsSlice = createSlice({
       .addCase(attachActionToProject.rejected, (state, { error }) => {
         state.error = error.message ?? 'Unknown error';
       })
-      .addCase(removeAction.fulfilled, (state, { payload }) => {
+      .addCase(archiveAction.fulfilled, (state, { payload }) => {
         state.error = null;
-        state.items = state.items.filter(a => a.id !== payload);
+        state.archivedIds[payload] = true;
       })
-      .addCase(removeAction.rejected, (state, { error }) => {
+      .addCase(archiveAction.rejected, (state, { error }) => {
         state.error = error.message ?? 'Unknown error';
       })
       .addCase(removeProject.fulfilled, (state, { payload }) => {
@@ -50,10 +50,12 @@ const actionsSlice = createSlice({
           const index = state.items.findIndex(a => a.id === orphan.id);
           if (index !== -1) state.items[index] = orphan;
         }
-      })
-;
+      });
   },
 });
 
 export const actionsReducer = actionsSlice.reducer;
 export const selectAllActions = (state: { actions: ActionsState }) => state.actions.items;
+export const selectArchivedIds = (state: { actions: ActionsState }) => state.actions.archivedIds;
+export const selectRunningActions = (state: { actions: ActionsState }) =>
+  state.actions.items.filter(a => !state.actions.archivedIds[a.id]);

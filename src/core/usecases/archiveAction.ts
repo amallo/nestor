@@ -3,12 +3,12 @@ import { type Deps } from '../../store/createStore';
 import { type RootState } from '../../store/createStore';
 import { selectAllActions } from '../slices/actionsSlice';
 
-export const removeAction = createAsyncThunk<string, { id: string }, { extra: Deps; state: RootState }>(
-  'actions/remove',
+export const archiveAction = createAsyncThunk<string, { id: string }, { extra: Deps; state: RootState }>(
+  'actions/archive',
   async ({ id }, { extra, getState }) => {
     const existing = selectAllActions(getState()).find(a => a.id === id);
     if (!existing) throw new Error('Action not found');
-    await extra.actionGateway.delete(id);
+    await extra.actionGateway.archive(id);
     return id;
   },
 );

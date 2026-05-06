@@ -19,4 +19,6 @@ export class FakeActionGateway implements ActionGateway {
   async delete(id: string): Promise<void> {
     this.store = this.store.filter(a => a.id !== id);
   }
+
+  async archive(_id: string): Promise<void> {}
 }
