@@ -6,7 +6,9 @@
       "Bash(npx jest *)",
       "Bash(xargs -I{} find {} -type f)",
       "Bash(xargs ls -lh)",
-      "Bash(yarn test *)"
+      "Bash(yarn test *)",
+      "Bash(grep -E \"\\\\.\\(ts|tsx\\)$\")",
+      "Bash(xargs ls -la)"
     ]
   }
 }

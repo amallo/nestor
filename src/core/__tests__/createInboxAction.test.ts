@@ -1,5 +1,5 @@
 import { createStore } from '../../store/createStore';
-import { createAction } from '../usecases/createAction';
+import { createInboxAction } from '../usecases/createInboxAction';
 import { FakeActionGateway } from '../gateways/infra/test/FakeActionGateway';
 import { FakeProjectGateway } from '../gateways/infra/test/FakeProjectGateway';
 import { FakeIdGenerator } from '../gateways/infra/test/FakeIdGenerator';
@@ -7,7 +7,7 @@ import { FakeClockGateway } from '../gateways/infra/test/FakeClockGateway';
 import { createState } from '../createState';
 import { Action } from './mothers/Action';
 
-describe('Create action', () => {
+describe('Create inbox action', () => {
   it('adds the action to the inbox', async () => {
     const idGenerator = new FakeIdGenerator();
     idGenerator.willGenerate(Action.callAccountant().id);
@@ -18,7 +18,7 @@ describe('Create action', () => {
       clock: new FakeClockGateway(),
     });
 
-    await store.dispatch(createAction({ title: 'Appeler le comptable' }));
+    await store.dispatch(createInboxAction({ title: 'Appeler le comptable' }));
 
     expect(store.getState()).toEqual(
       createState().withAction(Action.callAccountant()).build(),
@@ -33,7 +33,7 @@ describe('Create action', () => {
       clock: new FakeClockGateway(),
     });
 
-    await store.dispatch(createAction({ title: '   ' }));
+    await store.dispatch(createInboxAction({ title: '   ' }));
 
     expect(store.getState()).toEqual(createState().withError('Title cannot be blank').build());
   });

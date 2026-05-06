@@ -6,8 +6,8 @@ import { type ClockGateway } from '../gateways/ClockGateway';
 
 type Deps = { actionGateway: ActionGateway; idGenerator: IdGenerator; clock: ClockGateway };
 
-export const createAction = createAsyncThunk<Action, { title: string }, { extra: Deps }>(
-  'actions/create',
+export const createInboxAction = createAsyncThunk<Action, { title: string }, { extra: Deps }>(
+  'actions/createInbox',
   async ({ title }, { extra }) => {
     const trimmed = title.trim();
     if (!trimmed) throw new Error('Title cannot be blank');
