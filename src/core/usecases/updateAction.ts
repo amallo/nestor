@@ -8,16 +8,16 @@ type Deps = { actionGateway: ActionGateway };
 
 export const updateAction = createAsyncThunk<
   Action,
-  { id: string; title: string; dueDate?: string },
+  { id: string; title: string },
   { extra: Deps; state: RootState }
 >(
   'actions/update',
-  async ({ id, title, dueDate }, { extra, getState }) => {
+  async ({ id, title }, { extra, getState }) => {
     const trimmed = title.trim();
     if (!trimmed) throw new Error('Title cannot be blank');
     const existing = selectAllActions(getState()).find(a => a.id === id);
     if (!existing) throw new Error('Action not found');
-    const updated: Action = { ...existing, title: trimmed, dueDate };
+    const updated: Action = { ...existing, title: trimmed };
     await extra.actionGateway.save(updated);
     return updated;
   },

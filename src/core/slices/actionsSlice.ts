@@ -4,6 +4,7 @@ import { createAction } from '../usecases/createAction';
 import { updateAction } from '../usecases/updateAction';
 import { attachActionToProject } from '../usecases/attachActionToProject';
 import { archiveAction } from '../usecases/archiveAction';
+import { scheduleAction } from '../usecases/scheduleAction';
 import { removeProject } from '../usecases/removeProject';
 
 type ActionsState = { items: Action[]; archivedIds: Record<string, true>; error: string | null };
@@ -36,6 +37,14 @@ const actionsSlice = createSlice({
         if (index !== -1) state.items[index] = payload;
       })
       .addCase(attachActionToProject.rejected, (state, { error }) => {
+        state.error = error.message ?? 'Unknown error';
+      })
+      .addCase(scheduleAction.fulfilled, (state, { payload }) => {
+        state.error = null;
+        const index = state.items.findIndex(a => a.id === payload.id);
+        if (index !== -1) state.items[index] = payload;
+      })
+      .addCase(scheduleAction.rejected, (state, { error }) => {
         state.error = error.message ?? 'Unknown error';
       })
       .addCase(archiveAction.fulfilled, (state, { payload }) => {

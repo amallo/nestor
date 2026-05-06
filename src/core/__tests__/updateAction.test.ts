@@ -25,16 +25,6 @@ describe('Update action', () => {
     );
   });
 
-  it('updates the due date', async () => {
-    const store = createStore(createState().withAction(Action.callAccountant()).build(), deps());
-
-    await store.dispatch(updateAction({ id: Action.callAccountant().id, title: 'Appeler le comptable', dueDate: '2026-06-01T00:00:00.000Z' }));
-
-    expect(store.getState()).toEqual(
-      createState().withAction(Action.withDueDate('2026-06-01T00:00:00.000Z')).build(),
-    );
-  });
-
   it('reports an error when the title is blank', async () => {
     const store = createStore(createState().withAction(Action.callAccountant()).build(), deps());
 
