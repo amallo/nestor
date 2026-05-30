@@ -19,3 +19,6 @@ export function createStore(preloadedState: Partial<RootState> = {}, deps: Deps)
       getDefaultMiddleware({ thunk: { extraArgument: deps } }),
   });
 }
+
+export type AppStore = ReturnType<typeof createStore>;
+export type AppDispatch = AppStore['dispatch'];

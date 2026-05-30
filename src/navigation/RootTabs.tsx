@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { InboxScreen } from '../screens/InboxScreen';
 import { InboxDetailScreen } from '../screens/InboxDetailScreen';
 import { ProjectsScreen } from '../screens/ProjectsScreen';
+import { AgendaScreen } from '../screens/AgendaScreen';
 
 export type InboxStackParamList = {
   InboxList: undefined;
@@ -13,6 +14,7 @@ export type InboxStackParamList = {
 export type RootTabParamList = {
   Inbox: undefined;
   Projects: undefined;
+  Agenda: undefined;
 };
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
@@ -71,6 +73,14 @@ export function RootTabs() {
         options={{
           title: 'Projets',
           tabBarLabel: 'Projets',
+        }}
+      />
+      <Tab.Screen
+        name="Agenda"
+        component={AgendaScreen}
+        options={{
+          title: 'Agenda',
+          tabBarLabel: 'Agenda',
         }}
       />
     </Tab.Navigator>

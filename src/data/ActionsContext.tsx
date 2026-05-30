@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import { inboxActions as initialActions, type InboxAction } from './inboxActions';
+import { type InboxAction } from './inboxActions';
 
 type ActionsContextValue = {
   actions: InboxAction[];
@@ -12,7 +12,7 @@ type ActionsContextValue = {
 const ActionsContext = createContext<ActionsContextValue | null>(null);
 
 export function ActionsProvider({ children }: { children: React.ReactNode }) {
-  const [actions, setActions] = useState<InboxAction[]>(initialActions);
+  const [actions, setActions] = useState<InboxAction[]>([]);
   const [doneActionIds, setDoneActionIds] = useState<string[]>([]);
 
   const doneIds = useMemo(() => new Set(doneActionIds), [doneActionIds]);

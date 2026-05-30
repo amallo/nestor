@@ -1,8 +1,8 @@
-import { v4 as uuidv4 } from 'uuid';
+import uuid from 'react-native-uuid';
 import type { IdGenerator as IdGeneratorInterface } from '../IdGenerator';
 
 export class IdGenerator implements IdGeneratorInterface {
   generate(): string {
-    return uuidv4();
+    return uuid.v4() as string;
   }
 }

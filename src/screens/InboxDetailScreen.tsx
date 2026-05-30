@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { InboxStackParamList } from '../navigation/RootTabs';
-import { useActions } from '../data/ActionsContext';
+import { useInboxDetailViewModel } from './useInboxDetailViewModel';
 
 type InboxDetailScreenRouteProp = RouteProp<InboxStackParamList, 'InboxDetail'>;
 
@@ -42,8 +42,7 @@ const DUE_STATE_COLORS: Record<DueState, string> = {
 };
 
 export function InboxDetailScreen({ route }: InboxDetailScreenProps) {
-  const { actions, updateAction } = useActions();
-  const action = actions.find(item => item.id === route.params.actionId);
+  const { action, updateAction } = useInboxDetailViewModel(route.params.actionId);
 
   const [title, setTitle] = useState(action?.title ?? '');
   const [localDueDate, setLocalDueDate] = useState<string | undefined>(action?.dueDate);

@@ -12,7 +12,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useNavigation } from '@react-navigation/native';
 import { type InboxAction } from '../data/inboxActions';
 import { InboxStackParamList } from '../navigation/RootTabs';
-import { useActions } from '../data/ActionsContext';
+import { useInboxViewModel } from './useInboxViewModel';
 
 type InboxNavigation = NativeStackNavigationProp<InboxStackParamList, 'InboxList'>;
 
@@ -122,10 +122,7 @@ function QuickCapture({ onAdd }: { onAdd: (title: string) => void }) {
 
 export function InboxScreen() {
   const navigation = useNavigation<InboxNavigation>();
-  const { actions, doneIds, toggleDone, addAction } = useActions();
-
-  const doneCount = actions.filter(a => doneIds.has(a.id)).length;
-  const pendingCount = actions.length - doneCount;
+  const { actions, doneIds, toggleDone, addAction, doneCount, pendingCount } = useInboxViewModel();
 
   const openDetail = (id: string) => navigation.navigate('InboxDetail', { actionId: id });
 
