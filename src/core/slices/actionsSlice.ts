@@ -82,3 +82,10 @@ export const selectRunningActions = (state: { actions: ActionsState }) =>
     !a.projectId &&
     !a.dueDate
   );
+
+export const selectActionsByProjectId =
+  (projectId: string) =>
+  (state: { actions: ActionsState }): Action[] =>
+    state.actions.items.filter(
+      a => a.projectId === projectId && !state.actions.archivedIds[a.id],
+    );

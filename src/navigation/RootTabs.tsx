@@ -5,6 +5,7 @@ import { InboxScreen } from '../screens/InboxScreen';
 import { ActionDetailsScreen } from '../screens/ActionDetailsScreen';
 import { ProjectPickerScreen } from '../screens/ProjectPickerScreen';
 import { ProjectsScreen } from '../screens/ProjectsScreen';
+import { ProjectDetailScreen } from '../screens/ProjectDetailScreen';
 import { AgendaScreen } from '../screens/AgendaScreen';
 
 export type InboxStackParamList = {
@@ -15,6 +16,7 @@ export type InboxStackParamList = {
 
 export type ProjectsStackParamList = {
   ProjectsList: undefined;
+  ProjectDetail: { projectId: string };
   ActionDetail: { actionId: string };
   ProjectPicker: { actionId: string };
 };
@@ -74,6 +76,11 @@ function ProjectsStackNavigator() {
         options={{
           title: 'Projets',
         }}
+      />
+      <ProjectsStack.Screen
+        name="ProjectDetail"
+        component={ProjectDetailScreen}
+        options={{ headerBackButtonDisplayMode: 'minimal' }}
       />
       <ProjectsStack.Screen
         name="ActionDetail"

@@ -80,12 +80,14 @@ export function ProjectsScreen() {
 
           return (
             <View key={project.id} style={styles.projectCard}>
-              <View style={styles.projectHeader}>
+              <Pressable
+                style={styles.projectHeader}
+                onPress={() => navigation.navigate('ProjectDetail', { projectId: project.id })}>
                 <Text style={styles.projectTitle}>{project.title}</Text>
                 <Text style={styles.projectSubtitle}>
                   {pending.length} à faire · {doneCount} terminée{doneCount !== 1 ? 's' : ''}
                 </Text>
-              </View>
+              </Pressable>
               {pending.length > 0 && (
                 <>
                   <View style={styles.divider} />
