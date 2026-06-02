@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useNavigation } from '@react-navigation/native';
-import { type InboxAction } from '../data/inboxActions';
+import { type Action } from '../core/models/Action';
 import { InboxStackParamList } from '../navigation/RootTabs';
 import { useInboxViewModel } from './useInboxViewModel';
 
@@ -43,15 +43,14 @@ const DUE_COLORS: Record<DueState, string> = {
 };
 
 type ItemProps = {
-  item: InboxAction;
-  isDone: boolean;
-  onToggleDone: (id: string) => void;
+  item: Action;
+  onComplete: (id: string) => void;
   onOpenDetail: (id: string) => void;
 };
 
-function InboxItem({ item, isDone, onToggleDone, onOpenDetail }: ItemProps) {
+function InboxItem({ item, onComplete, onOpenDetail }: ItemProps) {
   const dueState = getDueState(item.dueDate);
-  const accentColor = isDone ? '#1f5eff' : DUE_COLORS[dueState];
+  const accentColor = DUE_COLORS[dueState];
   const formattedDueDate = formatDueDate(item.dueDate);
 
   return (
@@ -60,21 +59,16 @@ function InboxItem({ item, isDone, onToggleDone, onOpenDetail }: ItemProps) {
       style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
       <Pressable
         accessibilityRole="checkbox"
-        accessibilityState={{ checked: isDone }}
         hitSlop={10}
         onPress={e => {
           e.stopPropagation();
-          onToggleDone(item.id);
+          onComplete(item.id);
         }}>
-        <View style={[styles.circle, { borderColor: accentColor }, isDone && styles.circleDone]}>
-          {isDone && <Text style={styles.checkmark}>✓</Text>}
-        </View>
+        <View style={[styles.circle, { borderColor: accentColor }]} />
       </Pressable>
 
       <View style={styles.rowCenter}>
-        <Text style={[styles.rowTitle, isDone && styles.rowTitleDone]} numberOfLines={1}>
-          {item.title}
-        </Text>
+        <Text style={styles.rowTitle} numberOfLines={1}>{item.title}</Text>
         {item.tags.length > 0 && (
           <Text style={styles.rowTags} numberOfLines={1}>
             {item.tags.map(t => `#${t}`).join('  ')}
@@ -83,9 +77,7 @@ function InboxItem({ item, isDone, onToggleDone, onOpenDetail }: ItemProps) {
       </View>
 
       {formattedDueDate && (
-        <Text style={[styles.dueText, { color: isDone ? '#b0bac9' : accentColor }]}>
-          {formattedDueDate}
-        </Text>
+        <Text style={[styles.dueText, { color: accentColor }]}>{formattedDueDate}</Text>
       )}
     </Pressable>
   );
@@ -122,15 +114,14 @@ function QuickCapture({ onAdd }: { onAdd: (title: string) => void }) {
 
 export function InboxScreen() {
   const navigation = useNavigation<InboxNavigation>();
-  const { actions, doneIds, toggleDone, addAction, doneCount, pendingCount } = useInboxViewModel();
+  const { actions, completeAction, addAction } = useInboxViewModel();
 
-  const openDetail = (id: string) => navigation.navigate('InboxDetail', { actionId: id });
+  const openDetail = (id: string) => navigation.navigate('ActionDetail', { actionId: id });
 
-  const renderItem = ({ item }: ListRenderItemInfo<InboxAction>) => (
+  const renderItem = ({ item }: ListRenderItemInfo<Action>) => (
     <InboxItem
       item={item}
-      isDone={doneIds.has(item.id)}
-      onToggleDone={toggleDone}
+      onComplete={completeAction}
       onOpenDetail={openDetail}
     />
   );
@@ -138,7 +129,7 @@ export function InboxScreen() {
   return (
     <View style={styles.screen}>
       <Text style={styles.subtitle}>
-        {pendingCount} à faire · {doneCount} terminées
+        {actions.length} action{actions.length !== 1 ? 's' : ''}
       </Text>
       <View style={styles.listCard}>
         <FlatList
@@ -197,18 +188,7 @@ const styles = StyleSheet.create({
     height: 22,
     borderRadius: 11,
     borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
     backgroundColor: '#ffffff',
-  },
-  circleDone: {
-    backgroundColor: '#1f5eff',
-    borderColor: '#1f5eff',
-  },
-  checkmark: {
-    color: '#ffffff',
-    fontSize: 12,
-    fontWeight: '700',
   },
   rowCenter: {
     flex: 1,
@@ -218,10 +198,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: '#1a1d21',
     fontWeight: '500',
-  },
-  rowTitleDone: {
-    color: '#9aa5b5',
-    textDecorationLine: 'line-through',
   },
   rowTags: {
     fontSize: 12,

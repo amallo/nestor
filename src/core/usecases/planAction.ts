@@ -21,7 +21,11 @@ export const planAction = createAsyncThunk<
       const project = selectAllProjects(state).find(p => p.id === projectId);
       if (!project) throw new Error('Project not found');
     }
-    const updated: Action = { ...existing, dueDate, projectId };
+    const updated: Action = {
+      ...existing,
+      ...(dueDate !== undefined && { dueDate }),
+      ...(projectId !== undefined && { projectId }),
+    };
     await extra.actionGateway.save(updated);
     return updated;
   },

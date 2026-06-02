@@ -26,16 +26,43 @@ describe('Plan action', () => {
     );
   });
 
-  it('clears the due date when dueDate is undefined', async () => {
+  it('keeps the project assignment when scheduling a date', async () => {
     const store = createStore(
-      createState().withAction(Action.withDueDate('2026-06-01T00:00:00.000Z')).build(),
+      createState()
+        .withAction({ ...Action.callAccountant(), projectId: Project.launchWebsite().id })
+        .withProject(Project.launchWebsite())
+        .build(),
       deps(),
     );
 
-    await store.dispatch(planAction({ id: Action.callAccountant().id, dueDate: undefined }));
+    await store.dispatch(planAction({ id: Action.callAccountant().id, dueDate: '2026-06-01T00:00:00.000Z' }));
 
     expect(store.getState()).toEqual(
-      createState().withAction(Action.callAccountant()).withPlannedAction(Action.callAccountant().id).build(),
+      createState()
+        .withAction({ ...Action.withDueDate('2026-06-01T00:00:00.000Z'), projectId: Project.launchWebsite().id })
+        .withProject(Project.launchWebsite())
+        .withPlannedAction(Action.callAccountant().id)
+        .build(),
+    );
+  });
+
+  it('keeps the scheduled date when assigning a project', async () => {
+    const store = createStore(
+      createState()
+        .withAction(Action.withDueDate('2026-06-01T00:00:00.000Z'))
+        .withProject(Project.launchWebsite())
+        .build(),
+      deps(),
+    );
+
+    await store.dispatch(planAction({ id: Action.callAccountant().id, projectId: Project.launchWebsite().id }));
+
+    expect(store.getState()).toEqual(
+      createState()
+        .withAction({ ...Action.withDueDate('2026-06-01T00:00:00.000Z'), projectId: Project.launchWebsite().id })
+        .withProject(Project.launchWebsite())
+        .withPlannedAction(Action.callAccountant().id)
+        .build(),
     );
   });
 

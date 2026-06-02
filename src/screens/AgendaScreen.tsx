@@ -7,7 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { type InboxAction } from '../data/inboxActions';
+import { type Action } from '../core/models/Action';
 import { useAgendaViewModel } from './useAgendaViewModel';
 
 type DueState = 'none' | 'far' | 'soon' | 'overdue';
@@ -36,31 +36,24 @@ function formatDayLabel(dateKey: string): string {
 
 function AgendaItem({
   action,
-  isDone,
-  onToggle,
+  onComplete,
 }: {
-  action: InboxAction;
-  isDone: boolean;
-  onToggle: (id: string) => void;
+  action: Action;
+  onComplete: (id: string) => void;
 }) {
   const dueState = getDueState(action.dueDate);
-  const accentColor = isDone ? '#1f5eff' : DUE_COLORS[dueState];
+  const accentColor = DUE_COLORS[dueState];
 
   return (
     <View style={styles.item}>
       <Pressable
         accessibilityRole="checkbox"
-        accessibilityState={{ checked: isDone }}
         hitSlop={10}
-        onPress={() => onToggle(action.id)}>
-        <View style={[styles.circle, { borderColor: accentColor }, isDone && styles.circleDone]}>
-          {isDone && <Text style={styles.checkmark}>✓</Text>}
-        </View>
+        onPress={() => onComplete(action.id)}>
+        <View style={[styles.circle, { borderColor: accentColor }]} />
       </Pressable>
       <View style={styles.itemCenter}>
-        <Text style={[styles.itemTitle, isDone && styles.itemTitleDone]} numberOfLines={1}>
-          {action.title}
-        </Text>
+        <Text style={styles.itemTitle} numberOfLines={1}>{action.title}</Text>
         {action.tags.length > 0 && (
           <Text style={styles.itemTags} numberOfLines={1}>
             {action.tags.map(t => `#${t}`).join('  ')}
@@ -71,13 +64,13 @@ function AgendaItem({
   );
 }
 
-type Section = SectionListData<InboxAction, { title: string; dateKey: string }>;
+type Section = SectionListData<Action, { title: string; dateKey: string }>;
 
 export function AgendaScreen() {
-  const { plannedActions, doneIds, toggleDone } = useAgendaViewModel();
+  const { plannedActions, completeAction } = useAgendaViewModel();
 
   const sections: Section[] = useMemo(() => {
-    const grouped: Record<string, InboxAction[]> = {};
+    const grouped: Record<string, Action[]> = {};
 
     plannedActions.forEach(action => {
       const key = action.dueDate!.slice(0, 10);
@@ -95,10 +88,10 @@ export function AgendaScreen() {
   }, [plannedActions]);
 
   const renderItem = useCallback(
-    ({ item }: { item: InboxAction }) => (
-      <AgendaItem action={item} isDone={doneIds.has(item.id)} onToggle={toggleDone} />
+    ({ item }: { item: Action }) => (
+      <AgendaItem action={item} onComplete={completeAction} />
     ),
-    [doneIds, toggleDone],
+    [completeAction],
   );
 
   if (sections.length === 0) {
@@ -159,18 +152,7 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 10,
     borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
     backgroundColor: '#ffffff',
-  },
-  circleDone: {
-    backgroundColor: '#1f5eff',
-    borderColor: '#1f5eff',
-  },
-  checkmark: {
-    color: '#ffffff',
-    fontSize: 11,
-    fontWeight: '700',
   },
   itemCenter: {
     flex: 1,
@@ -180,10 +162,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#1a1d21',
     fontWeight: '500',
-  },
-  itemTitleDone: {
-    color: '#9aa5b5',
-    textDecorationLine: 'line-through',
   },
   itemTags: {
     fontSize: 12,

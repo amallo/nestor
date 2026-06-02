@@ -2,13 +2,19 @@ import { RouteProp } from '@react-navigation/native';
 import React, { useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { InboxStackParamList } from '../navigation/RootTabs';
+import { useDispatch } from 'react-redux';
+import type { AppDispatch } from '../store/createStore';
+import { archiveAction } from '../core/usecases/archiveAction';
 import { useInboxDetailViewModel } from './useInboxDetailViewModel';
 
-type InboxDetailScreenRouteProp = RouteProp<InboxStackParamList, 'InboxDetail'>;
+type ActionDetailsScreenRouteProp = RouteProp<InboxStackParamList, 'ActionDetail'>;
+type ActionDetailsNav = NativeStackNavigationProp<InboxStackParamList, 'ActionDetail'>;
 
-type InboxDetailScreenProps = {
-  route: InboxDetailScreenRouteProp;
+type ActionDetailsScreenProps = {
+  route: ActionDetailsScreenRouteProp;
 };
 
 type DueState = 'none' | 'far' | 'soon' | 'overdue';
@@ -41,12 +47,20 @@ const DUE_STATE_COLORS: Record<DueState, string> = {
   overdue: '#d92d20',
 };
 
-export function InboxDetailScreen({ route }: InboxDetailScreenProps) {
-  const { action, updateAction } = useInboxDetailViewModel(route.params.actionId);
+export function ActionDetailsScreen({ route }: ActionDetailsScreenProps) {
+  const { actionId } = route.params;
+  const navigation = useNavigation<ActionDetailsNav>();
+  const dispatch = useDispatch<AppDispatch>();
+  const { action, projects, updateTitle, updateDueDate } = useInboxDetailViewModel(actionId);
+
+  const complete = () => {
+    dispatch(archiveAction({ id: actionId }));
+    navigation.goBack();
+  };
 
   const [title, setTitle] = useState(action?.title ?? '');
   const [localDueDate, setLocalDueDate] = useState<string | undefined>(action?.dueDate);
-  const [isPickerVisible, setIsPickerVisible] = useState(false);
+  const [isDatePickerVisible, setIsDatePickerVisible] = useState(false);
 
   const dueState = getDueState(localDueDate);
   const dueColor = DUE_STATE_COLORS[dueState];
@@ -60,17 +74,15 @@ export function InboxDetailScreen({ route }: InboxDetailScreenProps) {
   const saveTitle = () => {
     if (!action) return;
     const trimmed = title.trim();
-    if (trimmed && trimmed !== action.title) {
-      updateAction(action.id, { title: trimmed });
-    }
+    if (trimmed && trimmed !== action.title) updateTitle(trimmed);
   };
 
   const saveDueDate = (date?: string) => {
     if (!action) return;
-    updateAction(action.id, { dueDate: date });
+    updateDueDate(date);
   };
 
-  const closePicker = () => setIsPickerVisible(false);
+  const currentProjectTitle = projects.find(p => p.id === action?.projectId)?.title;
 
   if (!action) {
     return (
@@ -85,7 +97,7 @@ export function InboxDetailScreen({ route }: InboxDetailScreenProps) {
       style={styles.screen}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
-      onScrollBeginDrag={closePicker}>
+      onScrollBeginDrag={() => setIsDatePickerVisible(false)}>
 
       {/* Title */}
       <View style={styles.titleSection}>
@@ -103,30 +115,32 @@ export function InboxDetailScreen({ route }: InboxDetailScreenProps) {
 
       {/* Fields */}
       <View style={styles.section}>
-        <View style={styles.fieldRow}>
+        <Pressable
+          style={styles.fieldRow}
+          onPress={() => navigation.navigate('ProjectPicker', { actionId })}>
           <Text style={styles.fieldLabel}>Projet</Text>
-          <Text style={styles.fieldValue}>{action.project ?? '—'}</Text>
-        </View>
+          <Text style={styles.fieldValue}>{currentProjectTitle ?? '—'}</Text>
+        </Pressable>
 
         <View style={styles.fieldDivider} />
 
         <Pressable
           style={styles.fieldRow}
-          onPress={() => setIsPickerVisible(prev => !prev)}>
+          onPress={() => setIsDatePickerVisible(prev => !prev)}>
           <Text style={styles.fieldLabel}>Échéance</Text>
           <Text style={[styles.fieldValue, localDueDate && { color: dueColor }]}>
             {formatDueDate(localDueDate)}
           </Text>
         </Pressable>
 
-        {isPickerVisible && (
+        {isDatePickerVisible && (
           <DateTimePicker
             mode="date"
             display={Platform.OS === 'ios' ? 'inline' : 'default'}
             value={pickerValue}
             onChange={(event: DateTimePickerEvent, selectedDate?: Date) => {
               if (event.type === 'dismissed') {
-                closePicker();
+                setIsDatePickerVisible(false);
                 return;
               }
               if (selectedDate) {
@@ -136,7 +150,7 @@ export function InboxDetailScreen({ route }: InboxDetailScreenProps) {
                 setLocalDueDate(iso);
                 saveDueDate(iso);
               }
-              closePicker();
+              setIsDatePickerVisible(false);
             }}
           />
         )}
@@ -157,6 +171,10 @@ export function InboxDetailScreen({ route }: InboxDetailScreenProps) {
           </>
         )}
       </View>
+
+      <Pressable style={({ pressed }) => [styles.completeButton, pressed && styles.completeButtonPressed]} onPress={complete}>
+        <Text style={styles.completeButtonText}>Terminer</Text>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -254,5 +272,19 @@ const styles = StyleSheet.create({
     color: '#4a5b71',
     fontSize: 13,
     fontWeight: '500',
+  },
+  completeButton: {
+    backgroundColor: '#1d9a55',
+    borderRadius: 14,
+    paddingVertical: 16,
+    alignItems: 'center',
+  },
+  completeButtonPressed: {
+    opacity: 0.8,
+  },
+  completeButtonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
   },
 });

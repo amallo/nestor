@@ -2,13 +2,21 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { InboxScreen } from '../screens/InboxScreen';
-import { InboxDetailScreen } from '../screens/InboxDetailScreen';
+import { ActionDetailsScreen } from '../screens/ActionDetailsScreen';
+import { ProjectPickerScreen } from '../screens/ProjectPickerScreen';
 import { ProjectsScreen } from '../screens/ProjectsScreen';
 import { AgendaScreen } from '../screens/AgendaScreen';
 
 export type InboxStackParamList = {
   InboxList: undefined;
-  InboxDetail: { actionId: string };
+  ActionDetail: { actionId: string };
+  ProjectPicker: { actionId: string };
+};
+
+export type ProjectsStackParamList = {
+  ProjectsList: undefined;
+  ActionDetail: { actionId: string };
+  ProjectPicker: { actionId: string };
 };
 
 export type RootTabParamList = {
@@ -19,6 +27,7 @@ export type RootTabParamList = {
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
 const InboxStack = createNativeStackNavigator<InboxStackParamList>();
+const ProjectsStack = createNativeStackNavigator<ProjectsStackParamList>();
 
 function InboxStackNavigator() {
   return (
@@ -34,14 +43,55 @@ function InboxStackNavigator() {
         }}
       />
       <InboxStack.Screen
-        name="InboxDetail"
-        component={InboxDetailScreen}
+        name="ActionDetail"
+        component={ActionDetailsScreen}
         options={{
           title: 'Détail de l action',
           headerBackButtonDisplayMode: 'minimal',
         }}
       />
+      <InboxStack.Screen
+        name="ProjectPicker"
+        component={ProjectPickerScreen}
+        options={{
+          title: 'Choisir un projet',
+          headerBackButtonDisplayMode: 'minimal',
+        }}
+      />
     </InboxStack.Navigator>
+  );
+}
+
+function ProjectsStackNavigator() {
+  return (
+    <ProjectsStack.Navigator
+      screenOptions={{
+        headerShadowVisible: false,
+      }}>
+      <ProjectsStack.Screen
+        name="ProjectsList"
+        component={ProjectsScreen}
+        options={{
+          title: 'Projets',
+        }}
+      />
+      <ProjectsStack.Screen
+        name="ActionDetail"
+        component={ActionDetailsScreen}
+        options={{
+          title: 'Détail de l action',
+          headerBackButtonDisplayMode: 'minimal',
+        }}
+      />
+      <ProjectsStack.Screen
+        name="ProjectPicker"
+        component={ProjectPickerScreen}
+        options={{
+          title: 'Choisir un projet',
+          headerBackButtonDisplayMode: 'minimal',
+        }}
+      />
+    </ProjectsStack.Navigator>
   );
 }
 
@@ -69,9 +119,9 @@ export function RootTabs() {
       />
       <Tab.Screen
         name="Projects"
-        component={ProjectsScreen}
+        component={ProjectsStackNavigator}
         options={{
-          title: 'Projets',
+          headerShown: false,
           tabBarLabel: 'Projets',
         }}
       />

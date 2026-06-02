@@ -1,13 +1,22 @@
-import { useMemo } from 'react';
-import { useActions } from '../data/ActionsContext';
+import { useCallback, useMemo } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import type { AppDispatch } from '../store/createStore';
+import { selectAllActions, selectArchivedIds } from '../core/slices/actionsSlice';
+import { archiveAction } from '../core/usecases/archiveAction';
 
 export function useAgendaViewModel() {
-  const { actions, doneIds, toggleDone } = useActions();
+  const dispatch = useDispatch<AppDispatch>();
+  const allActions = useSelector(selectAllActions);
+  const archivedIds = useSelector(selectArchivedIds);
 
   const plannedActions = useMemo(
-    () => actions.filter(a => a.dueDate),
-    [actions],
+    () => allActions.filter(a => a.dueDate && !archivedIds[a.id]),
+    [allActions, archivedIds],
   );
 
-  return { plannedActions, doneIds, toggleDone };
+  const completeAction = useCallback((id: string) => {
+    dispatch(archiveAction({ id }));
+  }, [dispatch]);
+
+  return { plannedActions, completeAction };
 }

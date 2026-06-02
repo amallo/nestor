@@ -3,9 +3,9 @@ import { type Action } from '../models/Action';
 import { createInboxAction } from '../usecases/createInboxAction';
 import { createPlannedAction } from '../usecases/createPlannedAction';
 import { updateAction } from '../usecases/updateAction';
-import { attachActionToProject } from '../usecases/attachActionToProject';
 import { archiveAction } from '../usecases/archiveAction';
 import { planAction } from '../usecases/planAction';
+import { detachActionFromProject } from '../usecases/detachActionFromProject';
 import { removeProject } from '../usecases/removeProject';
 
 type ActionsState = { items: Action[]; archivedIds: Record<string, true>; plannedIds: Record<string, true>; error: string | null };
@@ -39,14 +39,6 @@ const actionsSlice = createSlice({
       .addCase(updateAction.rejected, (state, { error }) => {
         state.error = error.message ?? 'Unknown error';
       })
-      .addCase(attachActionToProject.fulfilled, (state, { payload }) => {
-        state.error = null;
-        const index = state.items.findIndex(a => a.id === payload.id);
-        if (index !== -1) state.items[index] = payload;
-      })
-      .addCase(attachActionToProject.rejected, (state, { error }) => {
-        state.error = error.message ?? 'Unknown error';
-      })
       .addCase(planAction.fulfilled, (state, { payload }) => {
         state.error = null;
         const index = state.items.findIndex(a => a.id === payload.id);
@@ -63,6 +55,14 @@ const actionsSlice = createSlice({
       .addCase(archiveAction.rejected, (state, { error }) => {
         state.error = error.message ?? 'Unknown error';
       })
+      .addCase(detachActionFromProject.fulfilled, (state, { payload }) => {
+        state.error = null;
+        const index = state.items.findIndex(a => a.id === payload.id);
+        if (index !== -1) state.items[index] = payload;
+      })
+      .addCase(detachActionFromProject.rejected, (state, { error }) => {
+        state.error = error.message ?? 'Unknown error';
+      })
       .addCase(removeProject.fulfilled, (state, { payload }) => {
         for (const orphan of payload.orphanedActions) {
           const index = state.items.findIndex(a => a.id === orphan.id);
@@ -77,4 +77,8 @@ export const selectAllActions = (state: { actions: ActionsState }) => state.acti
 export const selectArchivedIds = (state: { actions: ActionsState }) => state.actions.archivedIds;
 export const selectPlannedIds = (state: { actions: ActionsState }) => state.actions.plannedIds;
 export const selectRunningActions = (state: { actions: ActionsState }) =>
-  state.actions.items.filter(a => !state.actions.archivedIds[a.id]);
+  state.actions.items.filter(a =>
+    !state.actions.archivedIds[a.id] &&
+    !a.projectId &&
+    !a.dueDate
+  );
