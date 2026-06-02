@@ -1,7 +1,5 @@
 import { createStore } from '../../store/createStore';
 import { removeProject } from '../usecases/removeProject';
-import { FakeActionGateway } from '../gateways/infra/test/FakeActionGateway';
-import { FakeProjectGateway } from '../gateways/infra/test/FakeProjectGateway';
 import { FakeIdGenerator } from '../gateways/infra/test/FakeIdGenerator';
 import { FakeClockGateway } from '../gateways/infra/test/FakeClockGateway';
 import { createState } from '../createState';
@@ -9,8 +7,6 @@ import { Action } from './mothers/Action';
 import { Project } from './mothers/Project';
 
 const deps = () => ({
-  actionGateway: new FakeActionGateway(),
-  projectGateway: new FakeProjectGateway(),
   idGenerator: new FakeIdGenerator(),
   clock: new FakeClockGateway(),
 });

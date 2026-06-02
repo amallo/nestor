@@ -1,7 +1,5 @@
 import { createStore } from '../../store/createStore';
 import { createPlannedAction } from '../usecases/createPlannedAction';
-import { FakeActionGateway } from '../gateways/infra/test/FakeActionGateway';
-import { FakeProjectGateway } from '../gateways/infra/test/FakeProjectGateway';
 import { FakeIdGenerator } from '../gateways/infra/test/FakeIdGenerator';
 import { FakeClockGateway } from '../gateways/infra/test/FakeClockGateway';
 import { createState } from '../createState';
@@ -13,8 +11,6 @@ describe('Create planned action', () => {
     const idGenerator = new FakeIdGenerator();
     idGenerator.willGenerate(Action.callAccountant().id);
     const store = createStore(createState().withProject(Project.launchWebsite()).build(), {
-      actionGateway: new FakeActionGateway(),
-      projectGateway: new FakeProjectGateway(),
       idGenerator,
       clock: new FakeClockGateway(),
     });
@@ -30,8 +26,6 @@ describe('Create planned action', () => {
     const idGenerator = new FakeIdGenerator();
     idGenerator.willGenerate(Action.callAccountant().id);
     const store = createStore(createState().build(), {
-      actionGateway: new FakeActionGateway(),
-      projectGateway: new FakeProjectGateway(),
       idGenerator,
       clock: new FakeClockGateway(),
     });
@@ -47,8 +41,6 @@ describe('Create planned action', () => {
     const idGenerator = new FakeIdGenerator();
     idGenerator.willGenerate(Action.callAccountant().id);
     const store = createStore(createState().withProject(Project.launchWebsite()).build(), {
-      actionGateway: new FakeActionGateway(),
-      projectGateway: new FakeProjectGateway(),
       idGenerator,
       clock: new FakeClockGateway(),
     });
@@ -65,8 +57,6 @@ describe('Create planned action', () => {
 
   it('reports an error when the title is blank', async () => {
     const store = createStore(createState().build(), {
-      actionGateway: new FakeActionGateway(),
-      projectGateway: new FakeProjectGateway(),
       idGenerator: new FakeIdGenerator(),
       clock: new FakeClockGateway(),
     });
@@ -78,8 +68,6 @@ describe('Create planned action', () => {
 
   it('reports an error when the project does not exist', async () => {
     const store = createStore(createState().build(), {
-      actionGateway: new FakeActionGateway(),
-      projectGateway: new FakeProjectGateway(),
       idGenerator: new FakeIdGenerator(),
       clock: new FakeClockGateway(),
     });

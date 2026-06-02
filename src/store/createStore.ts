@@ -1,12 +1,10 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import { actionsReducer } from '../core/slices/actionsSlice';
 import { projectsReducer } from '../core/slices/projectsSlice';
-import { type ActionGateway } from '../core/gateways/ActionGateway';
-import { type ProjectGateway } from '../core/gateways/ProjectGateway';
 import { type IdGenerator } from '../core/gateways/IdGenerator';
 import { type ClockGateway } from '../core/gateways/ClockGateway';
 
-export type Deps = { actionGateway: ActionGateway; projectGateway: ProjectGateway; idGenerator: IdGenerator; clock: ClockGateway };
+export type Deps = { idGenerator: IdGenerator; clock: ClockGateway };
 
 const rootReducer = combineReducers({ actions: actionsReducer, projects: projectsReducer });
 export type RootState = ReturnType<typeof rootReducer>;

@@ -1,12 +1,11 @@
 import { createAsyncThunk } from '@reduxjs/toolkit';
 import type { Action } from '../models/Action';
-import type { ActionGateway } from '../gateways/ActionGateway';
 import type { IdGenerator } from '../gateways/IdGenerator';
 import type { ClockGateway } from '../gateways/ClockGateway';
 import type { RootState } from '../../store/createStore';
 import { selectAllProjects } from '../slices/projectsSlice';
 
-type Deps = { actionGateway: ActionGateway; idGenerator: IdGenerator; clock: ClockGateway };
+type Deps = { idGenerator: IdGenerator; clock: ClockGateway };
 type WithProject = { title: string; projectId: string; dueDate?: string };
 type WithDueDate = { title: string; dueDate: string; projectId?: string };
 type Input = WithProject | WithDueDate;
@@ -28,7 +27,6 @@ export const createPlannedAction = createAsyncThunk<Action, Input, { extra: Deps
       ...(input.projectId ? { projectId: input.projectId } : {}),
       ...(input.dueDate ? { dueDate: input.dueDate } : {}),
     };
-    await extra.actionGateway.save(action);
     return action;
   },
 );
