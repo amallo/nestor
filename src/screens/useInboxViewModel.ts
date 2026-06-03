@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import type { AppDispatch } from '../store/createStore';
 import { selectRunningActions } from '../core/slices/actionsSlice';
 import { createInboxAction } from '../core/usecases/createInboxAction';
-import { archiveAction } from '../core/usecases/archiveAction';
+import { completeAction as completeActionUseCase } from '../core/usecases/completeAction';
 
 export function useInboxViewModel() {
   const dispatch = useDispatch<AppDispatch>();
@@ -14,7 +14,7 @@ export function useInboxViewModel() {
   }, [dispatch]);
 
   const completeAction = useCallback((id: string) => {
-    dispatch(archiveAction({ id }));
+    dispatch(completeActionUseCase({ id }));
   }, [dispatch]);
 
   return { actions, addAction, completeAction };

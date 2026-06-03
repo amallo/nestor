@@ -7,7 +7,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { InboxStackParamList } from '../navigation/RootTabs';
 import { useDispatch } from 'react-redux';
 import type { AppDispatch } from '../store/createStore';
-import { archiveAction } from '../core/usecases/archiveAction';
+import { completeAction } from '../core/usecases/completeAction';
 import { useInboxDetailViewModel } from './useInboxDetailViewModel';
 
 type ActionDetailsScreenRouteProp = RouteProp<InboxStackParamList, 'ActionDetail'>;
@@ -54,7 +54,7 @@ export function ActionDetailsScreen({ route }: ActionDetailsScreenProps) {
   const { action, projects, updateTitle, updateDueDate } = useInboxDetailViewModel(actionId);
 
   const complete = () => {
-    dispatch(archiveAction({ id: actionId }));
+    dispatch(completeAction({ id: actionId }));
     navigation.goBack();
   };
 

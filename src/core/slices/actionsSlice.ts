@@ -88,6 +88,7 @@ export const selectCompletedIds = (state: { actions: ActionsState }) => state.ac
 export const selectRunningActions = (state: { actions: ActionsState }) =>
   state.actions.items.filter(a =>
     !state.actions.archivedIds[a.id] &&
+    !state.actions.completedIds[a.id] &&
     !a.projectId &&
     !a.dueDate
   );

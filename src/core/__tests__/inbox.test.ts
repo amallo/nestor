@@ -25,6 +25,14 @@ describe('Inbox', () => {
     expect(selectRunningActions(state)).toEqual([]);
   });
 
+  it('hides an action once it is completed', () => {
+    const state = createState()
+      .withAction(Action.callAccountant())
+      .withCompletedAction(Action.callAccountant().id)
+      .build();
+    expect(selectRunningActions(state)).toEqual([]);
+  });
+
   it('hides an action once it has a due date', () => {
     const state = createState()
       .withAction(Action.withDueDate('2026-06-01T00:00:00.000Z'))
