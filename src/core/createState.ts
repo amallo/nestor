@@ -4,7 +4,7 @@ import type { Project } from './models/Project';
 
 class StateBuilder {
   private state: RootState = {
-    actions: { items: [], archivedIds: {}, plannedIds: {}, error: null },
+    actions: { items: [], archivedIds: {}, plannedIds: {}, completedIds: {}, error: null },
     projects: { items: [], error: null },
   };
 
@@ -20,6 +20,11 @@ class StateBuilder {
 
   withPlannedAction(id: string): this {
     (this.state.actions.plannedIds as Record<string, true>)[id] = true;
+    return this;
+  }
+
+  withCompletedAction(id: string): this {
+    (this.state.actions.completedIds as Record<string, true>)[id] = true;
     return this;
   }
 
@@ -40,7 +45,7 @@ class StateBuilder {
 
   build(): RootState {
     return {
-      actions: { items: [...this.state.actions.items], archivedIds: { ...this.state.actions.archivedIds }, plannedIds: { ...this.state.actions.plannedIds }, error: this.state.actions.error },
+      actions: { items: [...this.state.actions.items], archivedIds: { ...this.state.actions.archivedIds }, plannedIds: { ...this.state.actions.plannedIds }, completedIds: { ...this.state.actions.completedIds }, error: this.state.actions.error },
       projects: { items: [...this.state.projects.items], error: this.state.projects.error },
     };
   }
