@@ -1,13 +1,10 @@
 import { RouteProp } from '@react-navigation/native';
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { InboxStackParamList } from '../navigation/RootTabs';
-import { useDispatch } from 'react-redux';
-import type { AppDispatch } from '../store/createStore';
-import { completeAction } from '../core/usecases/completeAction';
 import { useInboxDetailViewModel } from './useInboxDetailViewModel';
 
 type ActionDetailsScreenRouteProp = RouteProp<InboxStackParamList, 'ActionDetail'>;
@@ -17,72 +14,13 @@ type ActionDetailsScreenProps = {
   route: ActionDetailsScreenRouteProp;
 };
 
-type DueState = 'none' | 'far' | 'soon' | 'overdue';
-
-function getDueState(dueDate?: string): DueState {
-  if (!dueDate) return 'none';
-  const parsedDate = new Date(dueDate);
-  if (Number.isNaN(parsedDate.getTime())) return 'none';
-  const diffMs = parsedDate.getTime() - Date.now();
-  if (diffMs < 0) return 'overdue';
-  if (diffMs <= 3 * 60 * 60 * 1000) return 'soon';
-  return 'far';
-}
-
-function formatDueDate(dueDate?: string) {
-  if (!dueDate) return 'Aucune date';
-  const parsedDate = new Date(dueDate);
-  if (Number.isNaN(parsedDate.getTime())) return dueDate;
-  return new Intl.DateTimeFormat('fr-FR', {
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-  }).format(parsedDate);
-}
-
-const DUE_STATE_COLORS: Record<DueState, string> = {
-  none: '#b0bac9',
-  far: '#1d9a55',
-  soon: '#f18f01',
-  overdue: '#d92d20',
-};
-
 export function ActionDetailsScreen({ route }: ActionDetailsScreenProps) {
   const { actionId } = route.params;
   const navigation = useNavigation<ActionDetailsNav>();
-  const dispatch = useDispatch<AppDispatch>();
-  const { action, projects, updateTitle, updateDueDate } = useInboxDetailViewModel(actionId);
+  const vm = useInboxDetailViewModel(actionId);
+  const { action } = vm;
 
-  const complete = () => {
-    dispatch(completeAction({ id: actionId }));
-    navigation.goBack();
-  };
-
-  const [title, setTitle] = useState(action?.title ?? '');
-  const [localDueDate, setLocalDueDate] = useState<string | undefined>(action?.dueDate);
   const [isDatePickerVisible, setIsDatePickerVisible] = useState(false);
-
-  const dueState = getDueState(localDueDate);
-  const dueColor = DUE_STATE_COLORS[dueState];
-
-  const pickerValue = useMemo(() => {
-    if (!localDueDate) return new Date();
-    const parsed = new Date(localDueDate);
-    return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
-  }, [localDueDate]);
-
-  const saveTitle = () => {
-    if (!action) return;
-    const trimmed = title.trim();
-    if (trimmed && trimmed !== action.title) updateTitle(trimmed);
-  };
-
-  const saveDueDate = (date?: string) => {
-    if (!action) return;
-    updateDueDate(date);
-  };
-
-  const currentProjectTitle = projects.find(p => p.id === action?.projectId)?.title;
 
   if (!action) {
     return (
@@ -101,11 +39,11 @@ export function ActionDetailsScreen({ route }: ActionDetailsScreenProps) {
 
       {/* Title */}
       <View style={styles.titleSection}>
-        <View style={[styles.dueBar, { backgroundColor: dueColor }]} />
+        <View style={[styles.dueBar, { backgroundColor: vm.dueColor }]} />
         <TextInput
-          value={title}
-          onChangeText={setTitle}
-          onBlur={saveTitle}
+          value={vm.title}
+          onChangeText={vm.setTitle}
+          onBlur={vm.saveTitle}
           placeholder="Titre de l'action"
           placeholderTextColor="#8b96a8"
           multiline
@@ -119,7 +57,7 @@ export function ActionDetailsScreen({ route }: ActionDetailsScreenProps) {
           style={styles.fieldRow}
           onPress={() => navigation.navigate('ProjectPicker', { actionId })}>
           <Text style={styles.fieldLabel}>Projet</Text>
-          <Text style={styles.fieldValue}>{currentProjectTitle ?? '—'}</Text>
+          <Text style={styles.fieldValue}>{vm.currentProjectTitle ?? '—'}</Text>
         </Pressable>
 
         <View style={styles.fieldDivider} />
@@ -128,8 +66,8 @@ export function ActionDetailsScreen({ route }: ActionDetailsScreenProps) {
           style={styles.fieldRow}
           onPress={() => setIsDatePickerVisible(prev => !prev)}>
           <Text style={styles.fieldLabel}>Échéance</Text>
-          <Text style={[styles.fieldValue, localDueDate && { color: dueColor }]}>
-            {formatDueDate(localDueDate)}
+          <Text style={[styles.fieldValue, vm.localDueDate && { color: vm.dueColor }]}>
+            {vm.formattedDueDate}
           </Text>
         </Pressable>
 
@@ -137,19 +75,10 @@ export function ActionDetailsScreen({ route }: ActionDetailsScreenProps) {
           <DateTimePicker
             mode="date"
             display={Platform.OS === 'ios' ? 'inline' : 'default'}
-            value={pickerValue}
+            value={vm.pickerValue}
             onChange={(event: DateTimePickerEvent, selectedDate?: Date) => {
-              if (event.type === 'dismissed') {
-                setIsDatePickerVisible(false);
-                return;
-              }
-              if (selectedDate) {
-                const next = new Date(selectedDate);
-                next.setHours(23, 59, 0, 0);
-                const iso = next.toISOString();
-                setLocalDueDate(iso);
-                saveDueDate(iso);
-              }
+              if (event.type === 'dismissed') { setIsDatePickerVisible(false); return; }
+              if (selectedDate) vm.selectDate(selectedDate);
               setIsDatePickerVisible(false);
             }}
           />
@@ -172,7 +101,7 @@ export function ActionDetailsScreen({ route }: ActionDetailsScreenProps) {
         )}
       </View>
 
-      <Pressable style={({ pressed }) => [styles.completeButton, pressed && styles.completeButtonPressed]} onPress={complete}>
+      <Pressable style={({ pressed }) => [styles.completeButton, pressed && styles.completeButtonPressed]} onPress={() => { vm.complete(); navigation.goBack(); }}>
         <Text style={styles.completeButtonText}>Terminer</Text>
       </Pressable>
     </ScrollView>
